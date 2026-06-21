@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sürpriz Doğum Günü!</title>
+    <!-- Konfeti animasyonu için CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a2e;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        /* --- Link Oluşturma Ekranı (Form) --- */
+        #setup-screen {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            width: 300px;
+        }
+        input, textarea, button {
+            width: 100%;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #e94560;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover { background-color: #d63d56; }
+        #link-output {
+            word-wrap: break-word;
+            font-size: 12px;
+            color: #4caf50;
+            margin-top: 10px;
+        }
+
+        /* --- Kutlama Ekranı --- */
+        #celebration-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .instruction {
+            margin-bottom: 40px;
+            font-size: 1.2rem;
+            color: #f39c12;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Pasta Tasarımı */
+        .cake {
+            position: relative;
+            width: 200px;
+            height: 80px;
+            background: #ffb6b9;
+            border-radius: 10px 10px 0 0;
+            border-bottom: 10px solid #fae3d9;
+            box-shadow: inset 0 -20px #ff9a9e;
+        }
+        .cake::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: -20px;
+            width: 240px;
+            height: 20px;
+            background: #fff;
+            border-radius: 10px;
+        }
+
+        /* Mumlar */
+        .candles-container {
+            position: absolute;
+            top: -40px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-evenly;
+            align-items: flex-end;
+            height: 40px;
+        }
+        .candle {
+            width: 10px;
+            height: 35px;
+            background: #fff;
+            border-radius: 3px;
+            position: relative;
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 5px, #ff4757 5px, #ff4757 10px);
+        }
+        .flame {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 15px;
+            background: #ffa502;
+            border-radius: 50% 50% 20% 20%;
+            box-shadow: 0 0 10px #ffa502, 0 0 20px #ff7f50;
+            animation: flicker 0.5s infinite alternate;
+            transition: opacity 0.3s;
+        }
+        .candle.blown-out .flame {
+            opacity: 0;
+            animation: none;
+        }
+
+        /* Doğum Günü Mesajı */
+        #final-message {
+            display: none;
+            margin-top: 50px;
+            z-index: 10;
+        }
+        #final-message h1 {
+            color: #ff4757;
+            font-size: 3rem;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+            margin: 0;
+        }
+        #final-message p {
+            font-size: 1.5rem;
+            color: #f1f2f6;
+            max-width: 600px;
+            margin-top: 15px;
+        }
+
+        /* Animasyonlar */
+        @keyframes flicker {
+            0% { transform: translateX(-50%) scale(1); }
+            100% { transform: translateX(-50%) scale(1.1); box-shadow: 0 0 15px #ffa502, 0 0 25px #ff7f50; }
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* CSS Balonlar */
+        .balloon {
+            width: 40px;
+            height: 50px;
+            background: red;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            position: absolute;
+            bottom: -100px;
+            opacity: 0;
+            animation: floatUp 5s ease-in infinite;
+        }
+        .balloon::before {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-bottom: 8px solid inherit;
+        }
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            width: 1px;
+            height: 30px;
+            background: white;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(-5deg); opacity: 1; }
+            50% { transform: translateY(-50vh) rotate(5deg); }
+            100% { transform: translateY(-120vh) rotate(-5deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Link Oluşturma Ekranı (Parametre yoksa görünür) -->
+    <div id="setup-screen">
+        <h2>🎉 Sürpriz Hazırla</h2>
+        <input type="text" id="nameInput" placeholder="Kişinin Adı (Örn: Emirhan)" required>
+        <input type="number" id="ageInput" placeholder="Yaş (Örn: 20)" min="1" max="100" required>
+        <textarea id="msgInput" rows="3" placeholder="Özel Doğum Günü Mesajın..." required></textarea>
+        <button onclick="generateLink()">Paylaşma Linki Oluştur</button>
+        <div id="link-output"></div>
+    </div>
+
+    <!-- Kutlama Ekranı (Linkten girilince görünür) -->
+    <div id="celebration-screen">
+        <div class="instruction" id="instruction-text">Mumları söndürmek için ekrana tıkla! 💨</div>
+        
+        <div class="cake">
+            <div class="candles-container" id="candles-container">
+                <!-- Mumlar buraya JS ile eklenecek -->
+            </div>
+        </div>
+
+        <div id="final-message">
+            <h1 id="bday-name"></h1>
+            <p id="bday-msg"></p>
+        </div>
+    </div>
+
+    <script>
+        // URL'den parametreleri al
+        const urlParams = new URLSearchParams(window.location.search);
+        const bdayName = urlParams.get('isim');
+        const bdayAge = parseInt(urlParams.get('yas'));
+        const bdayMsg = urlParams.get('mesaj');
+
+        const setupScreen = document.getElementById('setup-screen');
+        const celebrationScreen = document.getElementById('celebration-screen');
+        let unblownCandles = bdayAge;
+
+        // Link oluşturma fonksiyonu
+        function generateLink() {
+            const name = document.getElementById('nameInput').value;
+            const age = document.getElementById('ageInput').value;
+            const msg = document.getElementById('msgInput').value;
+
+            if(!name || !age || !msg) {
+                alert("Lütfen tüm alanları doldur!");
+                return;
+            }
+
+            const currentUrl = window.location.origin + window.location.pathname;
+            const shareUrl = `${currentUrl}?isim=${encodeURIComponent(name)}&yas=${encodeURIComponent(age)}&mesaj=${encodeURIComponent(msg)}`;
+            
+            document.getElementById('link-output').innerHTML = `
+                <p>Linkin hazır! Kopyalayıp gönderebilirsin:</p>
+                <a href="${shareUrl}" target="_blank" style="color:#4caf50; word-break: break-all;">${shareUrl}</a>
+            `;
+        }
+
+        // Eğer URL'de parametre varsa kutlama ekranını göster
+        if (bdayName && bdayAge && bdayMsg) {
+            setupScreen.style.display = 'none';
+            celebrationScreen.style.display = 'flex';
+            
+            // Mumları ekrana yerleştir
+            const container = document.getElementById('candles-container');
+            for(let i=0; i < bdayAge; i++) {
+                const candle = document.createElement('div');
+                candle.className = 'candle';
+                const flame = document.createElement('div');
+                flame.className = 'flame';
+                candle.appendChild(flame);
+                container.appendChild(candle);
+            }
+
+            // İsim ve Mesajı ayarla
+            document.getElementById('bday-name').innerText = `İyi ki Doğdun ${bdayName}! 🎂`;
+            document.getElementById('bday-msg').innerText = bdayMsg;
+
+            // Ekrana tıklayınca mum söndürme mantığı
+            document.addEventListener('click', () => {
+                if(unblownCandles > 0) {
+                    const allCandles = document.querySelectorAll('.candle:not(.blown-out)');
+                    if(allCandles.length > 0) {
+                        // Rastgele bir mumu söndür
+                        const randomIndex = Math.floor(Math.random() * allCandles.length);
+                        allCandles[randomIndex].classList.add('blown-out');
+                        unblownCandles--;
+
+                        // Tüm mumlar söndüğünde
+                        if(unblownCandles === 0) {
+                            document.getElementById('instruction-text').style.display = 'none';
+                            document.getElementById('final-message').style.display = 'block';
+                            startParty();
+                        }
+                    }
+                }
+            });
+        }
+
+        // Konfeti ve Balon animasyonlarını başlatan fonksiyon
+        function startParty() {
+            // JS Konfeti kütüphanesini tetikle
+            var duration = 5 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random(), y: Math.random() - 0.2 } }));
+            }, 250);
+
+            // CSS Balonlarını oluştur
+            const colors = ['#ff4757', '#1e90ff', '#2ed573', '#ffa502', '#ff69b4'];
+            for(let i=0; i<15; i++) {
+                setTimeout(() => {
+                    const balloon = document.createElement('div');
+                    balloon.className = 'balloon';
+                    balloon.style.left = Math.random() * 90 + 'vw';
+                    balloon.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    balloon.style.borderBottomColor = balloon.style.backgroundColor; // ip rengini uydur
+                    celebrationScreen.appendChild(balloon);
+                }, i * 300);
+            }
+        }
+    </script>
+</body>
+</html>
